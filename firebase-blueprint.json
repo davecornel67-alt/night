@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "A luxury chalet or suite at Nightingale Lodge",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 64 },
+        "number": { "type": "string", "maxLength": 10 },
+        "floor": { "type": "number" },
+        "type": { "type": "string", "enum": ["standard", "deluxe", "suite", "executive", "presidential"] },
+        "typeName": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["available", "occupied", "reserved", "cleaning", "maintenance"] },
+        "housekeeping": { "type": "string", "enum": ["clean", "in_progress", "dirty", "inspected"] },
+        "assignedHousekeeper": { "type": "string", "maxLength": 64 },
+        "bedType": { "type": "string", "maxLength": 64 },
+        "sizeSqFt": { "type": "number" },
+        "basePrice": { "type": "number" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 500000 },
+        "currentBookingId": { "type": "string", "maxLength": 64 },
+        "keyCardAssigned": { "type": "string", "maxLength": 32 }
+      },
+      "required": ["id", "number", "floor", "type", "typeName", "status", "housekeeping", "bedType", "sizeSqFt", "basePrice"]
+    },
+    "LodgeInfo": {
+      "title": "LodgeInfo",
+      "description": "General lodge information, branding, policies, and imagery",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 150 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "location": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "email": { "type": "string", "maxLength": 100 },
+        "checkInTime": { "type": "string", "maxLength": 20 },
+        "checkOutTime": { "type": "string", "maxLength": 20 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "bannerUrl": { "type": "string", "maxLength": 500000 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "name", "tagline"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A reservation record for a chalet or suite at Nightingale Lodge",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 64 },
+        "guestName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "guestEmail": { "type": "string", "format": "email", "maxLength": 128 },
+        "guestPhone": { "type": "string", "maxLength": 32 },
+        "guestIdDoc": { "type": "string", "maxLength": 64 },
+        "roomId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 64 },
+        "roomNumber": { "type": "string", "maxLength": 10 },
+        "roomType": { "type": "string", "maxLength": 64 },
+        "checkIn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "checkOut": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "nights": { "type": "number" },
+        "adults": { "type": "number" },
+        "children": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "checked_in", "checked_out", "cancelled"] },
+        "roomRate": { "type": "number" },
+        "addOnsTotal": { "type": "number" },
+        "taxes": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "paid": { "type": "boolean" },
+        "paymentMethod": { "type": "string", "enum": ["credit_card", "front_desk", "bank_transfer"] },
+        "specialRequests": { "type": "string", "maxLength": 500 },
+        "bookedAt": { "type": "string", "maxLength": 64 },
+        "checkedInAt": { "type": "string", "maxLength": 64 },
+        "checkedOutAt": { "type": "string", "maxLength": 64 },
+        "keyCardCode": { "type": "string", "maxLength": 32 },
+        "userId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "guestName", "guestEmail", "guestPhone", "roomId", "roomNumber", "roomType", "checkIn", "checkOut", "nights", "status", "roomRate", "totalPrice", "paid"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit trail log of lodge operations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 64 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["booking_created", "booking_cancelled", "check_in", "check_out", "room_status_changed", "housekeeping_updated"] },
+        "title": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 500 },
+        "roomId": { "type": "string", "maxLength": 64 },
+        "roomNumber": { "type": "string", "maxLength": 10 },
+        "bookingId": { "type": "string", "maxLength": 64 },
+        "actor": { "type": "string", "enum": ["Guest", "Front Desk", "Housekeeping", "System"] }
+      },
+      "required": ["id", "timestamp", "type", "title", "description", "actor"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "System administrator and staff access control",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["admin", "manager", "staff"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Lodge chalets and rooms inventory"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Guest bookings and reservations"
+    },
+    "/activityLogs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Audit trail and operational events"
+    },
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "System admin and staff access permissions"
+    },
+    "/lodge/{lodgeId}": {
+      "schema": "LodgeInfo",
+      "description": "Lodge configuration, branding, policies, and imagery"
+    }
+  }
+}

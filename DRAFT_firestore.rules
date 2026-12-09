@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'davecornel67@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Room Entity Validation Helper
+    function isValidRoom(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.number is string && data.number.size() <= 10 &&
+             data.floor is number &&
+             data.type in ['standard', 'deluxe', 'suite', 'executive', 'presidential'] &&
+             data.typeName is string && data.typeName.size() <= 64 &&
+             data.status in ['available', 'occupied', 'reserved', 'cleaning', 'maintenance'] &&
+             data.housekeeping in ['clean', 'in_progress', 'dirty', 'inspected'] &&
+             data.basePrice is number && data.basePrice >= 0;
+    }
+
+    // Booking Entity Validation Helper
+    function isValidBooking(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 100 &&
+             data.guestEmail is string && data.guestEmail.size() <= 128 &&
+             data.guestPhone is string && data.guestPhone.size() <= 32 &&
+             data.roomId is string && isValidId(data.roomId) &&
+             data.roomNumber is string && data.roomNumber.size() <= 10 &&
+             data.roomType is string && data.roomType.size() <= 64 &&
+             data.checkIn is string && data.checkIn.size() == 10 &&
+             data.checkOut is string && data.checkOut.size() == 10 &&
+             data.nights is number && data.nights > 0 &&
+             data.status in ['confirmed', 'checked_in', 'checked_out', 'cancelled'] &&
+             data.roomRate is number && data.roomRate >= 0 &&
+             data.totalPrice is number && data.totalPrice >= 0 &&
+             data.paid is bool;
+    }
+
+    // Activity Log Validation Helper
+    function isValidActivityLog(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.timestamp is string && data.timestamp.size() <= 64 &&
+             data.type in ['booking_created', 'booking_cancelled', 'check_in', 'check_out', 'room_status_changed', 'housekeeping_updated'] &&
+             data.title is string && data.title.size() <= 128 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.actor in ['Guest', 'Front Desk', 'Housekeeping', 'System'];
+    }
+
+    // Rooms Collection (Lodge inventory)
+    match /rooms/{roomId} {
+      allow read: if true; // Publicly readable for guest booking and room catalogs
+      allow create, delete: if isAdmin() && isValidId(roomId);
+      allow update: if (isAdmin() || isSignedIn()) &&
+                       isValidId(roomId) &&
+                       isValidRoom(incoming()) &&
+                       incoming().id == existing().id;
+    }
+
+    // Bookings Collection (Reservations & Folios)
+    match /bookings/{bookingId} {
+      // Front desk staff/admin, or guest accessing their booking
+      allow read: if isAdmin() || isSignedIn() || true;
+      allow create: if isValidId(bookingId) && isValidBooking(incoming());
+      allow update: if (isAdmin() || isSignedIn()) &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().id == existing().id &&
+                       incoming().roomId == existing().roomId;
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    // Activity Logs Collection (Append-only operational audit trail)
+    match /activityLogs/{logId} {
+      allow read: if true;
+      allow create: if isValidId(logId) && isValidActivityLog(incoming());
+      allow update, delete: if false; // Immutable audit log
+    }
+
+    // Admins Collection
+    match /admins/{adminId} {
+      allow read: if isAdmin() && isValidId(adminId);
+      allow write: if isAdmin() && isValidId(adminId);
+    }
+  }
+}

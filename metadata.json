@@ -1,0 +1,6 @@
+{
+  "name": "Nightingale Lodge - Accommodation Management System",
+  "description": "Boutique accommodation management system for Nightingale Lodge featuring 6 luxury rooms, real-time room availability tracking, monthly calendar view, live bookings in Rand currency, and front-desk operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
